@@ -1,53 +1,47 @@
-"""Entry for "Left on Read, One Sentence: Your Funniest Excuse".
+"""Entry for the "Left on Read" one-sentence excuse contest on make.fun.
 
-A believable reason to leave a text unanswered (it arrived mid best man
-speech), and the last words show why it was worse than rude: the phone
-was the speech.
+A parent is honestly answering a text when a toddler reports on the fish. The sentence
+stops at the child's last word and leaves the reader to do the arithmetic.
 
-Revised once against the brief. The first version wrote the sentence with
-no checks; the gate takes 1 to 240 characters of non-blank UTF-8 text, and
-the brief wants one sentence with no links, account handles or file
-references, so the sentence is now checked before entry.txt is written and
-then read back.
+Revised once against the brief: the first version wrote the sentence unchecked. The contest
+wants one sentence of at most 240 characters, clear about the unsent reply, with no link or
+handle, so that is tested before entry.txt is written, and the file is read back.
 """
 
 import os
 import re
 import sys
 
-LIMIT = 240  # the gate takes 1 to 240 characters
+MOST = 240
 LINE = (
-    "Your text popped up just as I stood to give the best man speech,"
-    " which was a problem, because my phone was the speech."
+    "I was halfway through replying when my three-year-old walked in"
+    ' and said, "The fish is all dry now."'
 )
 
 
-def problem(text):
-    """Returns why the gate or the brief would refuse text, or None."""
-    if not text.strip():
-        return "the sentence is blank"
-    if "\n" in text or "\r" in text:
-        return "the sentence breaks across more than one line"
-    if len(text) > LIMIT:
-        return "the sentence has %d characters, more than %d" % (len(text), LIMIT)
-    if re.search(r"[.!?]\s+\S", text):
-        return "the text is more than one sentence"
-    if re.search(r"https?://|www\.|@\w|\.\w{2,4}\b/", text):
-        return "the sentence carries a link or an account handle"
-    return None
+def objections(line):
+    """Yield whatever in the line the contest would object to."""
+    if not line.strip() or len(line) > MOST:
+        yield f"{len(line)} characters, where 1 to {MOST} are allowed"
+    if len(re.findall(r"[.!?]", line)) != 1 or "\n" in line:
+        yield "not exactly one sentence"
+    if "replying" not in line:
+        yield "nothing about the missing reply"
+    if re.search(r"[@#/]|www", line):
+        yield "something like a link or a handle"
 
 
 def main():
-    why = problem(LINE)
+    why = list(objections(LINE))
     if why:
-        sys.exit("entry.txt not written: " + why)
+        sys.exit("entry.txt not written: " + "; ".join(why))
     folder = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(LINE)
-    with open(path, encoding="utf-8") as f:
-        if f.read() != LINE:
+    with open(path, "wb") as out:
+        out.write(LINE.encode("utf-8"))
+    with open(path, "rb") as back:
+        if back.read().decode("utf-8") != LINE:
             sys.exit("entry.txt does not read back as written")
 
 
